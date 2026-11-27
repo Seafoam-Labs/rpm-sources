@@ -52,7 +52,7 @@ Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
 Version:        0.5.0
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
 # Upstream has not chosen a license yet (LicenseRef-Pearl-Unlicensed in the
@@ -270,6 +270,14 @@ sed -i 's/for example in timer-c counter-zig counter-rust companion-c; do/for ex
     packaging/install.sh
 grep -q 'for example in timer-c counter-zig companion-c; do' packaging/install.sh
 %endif
+
+# The v0.5.0 tag ships translations/pearl.pot with two outdated source line
+# references, so the template check inside "zig build test" reports it stale
+# (fixed on main). Only the "#:" reference comments change. Drop after 0.5.0.
+sed -i \
+    -e 's|^#: src/portal/backend.zig:524$|#: src/portal/backend.zig:536|' \
+    -e 's|^#: src/ui/i18n.zig:48 src/core/application.zig:421$|#: src/ui/i18n.zig:48 src/core/application.zig:422|' \
+    translations/pearl.pot
 
 # The stock PAM stack is Arch-style but only includes system-auth, which
 # Fedora (authselect) provides as well. Nothing to adapt.
