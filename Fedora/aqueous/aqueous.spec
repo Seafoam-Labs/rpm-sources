@@ -71,7 +71,7 @@
 
 Name:           aqueous
 Version:        1.2.1
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
 License:        GPL-3.0-only AND MIT
@@ -511,10 +511,6 @@ for component in $components; do
     } > files-$component.list
     cp -a "$root/." %{buildroot}/
 done
-# Exactly one of the two carries session.toml; the other one is empty.
-for component in shell-pearl devario-desktop; do
-    [ -e files-$component.list ] || : > files-$component.list
-done
 
 
 %check
@@ -585,12 +581,23 @@ packaging/tests/test-portal-packaging.sh %{portal_dist}/usr/lib/aqueous/xdg-desk
 
 %files shell-noctalia
 
+# Exactly one of the two carries session.toml; rpmbuild rejects an empty
+# "-f" list, so the other one gets a plain empty %%files.
+%if %{with pearl_session_default}
 %files shell-pearl -f files-shell-pearl.list
 
+%files -n devario-desktop
+%else
+%files shell-pearl
+
 %files -n devario-desktop -f files-devario-desktop.list
+%endif
 
 
 %changelog
+* Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.2.1-3
+- Fix the empty file list of the devario-desktop meta package
+
 * Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.2.1-2
 - Add the devario-desktop meta package (packaging/devario/aqueous-desktop)
 
