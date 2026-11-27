@@ -35,7 +35,7 @@
 
 Name:           aqueous
 Version:        1.0.11
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Aqueous Wayland compositor (stable, compositor only)
 
 License:        GPL-3.0-only AND MIT AND 0BSD AND CC-BY-SA-4.0
