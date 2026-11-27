@@ -158,6 +158,11 @@ meson setup %{_builddir}/wayland-protocols-build %{_builddir}/wayland-protocols-
     --prefix=%{wp_prefix} -Dtests=false
 meson install -C %{_builddir}/wayland-protocols-build
 export PKG_CONFIG_PATH="%{wp_prefix}/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+# wlroots includes <wayland-protocols/*-enum.h> but only asks pkg-config for
+# the protocol data directory, so the private include directory has to be put
+# on the compiler's search path (wlroots itself and the script's cc probes).
+test -f %{wp_prefix}/include/wayland-protocols/xdg-shell-enum.h
+export CPATH="%{wp_prefix}/include${CPATH:+:$CPATH}"
 %endif
 
 # x86-64-v3 is shared by supported Intel and AMD CPUs; ARM stays baseline.
@@ -174,6 +179,12 @@ cd compositor
 # Finds wlroots-%{wlroots_ver}.tar.gz next to the other sources.
 AQUEOUS_WLROOTS_CACHE_DIR="$(dirname %{SOURCE1})" \
     bash scripts/build-wlroots-render-hook.sh
+%if %{with bundled_wayland_protocols}
+# Same headers for the Zig side: reachable through the include directory that
+# wlroots-0.20.pc already exports, whatever translate-c does with CPATH.
+ln -s %{wp_prefix}/include/wayland-protocols \
+    %{wlr_prefix}/include/wlroots-0.20/wayland-protocols
+%endif
 PKG_CONFIG_PATH="%{wlr_prefix}/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
     zig build -Dcpu="$zig_cpu" -Doptimize=ReleaseSafe -Dxwayland -Dllvm \
     -Dman-pages=true -Dversion-string=%{version} --prefix %{aq_dist}
