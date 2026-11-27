@@ -11,9 +11,13 @@
 %bcond online_vendor 1
 %define _disable_source_fetch 0
 
+# Some vendored crates ship executable .rs files starting with "#![...]";
+# once copied into the debugsource tree they look like broken shebangs.
+%global __brp_mangle_shebangs_exclude_from ^/usr/src/debug/.*$
+
 Name:           matugen
 Version:        4.2.0
-Release:        2%{?dist}
+Release:        1%{?dist}
 Summary:        Material You and base16 color generation tool with templates
 
 # matugen itself is GPL-2.0-or-later. The vendored crates are statically
@@ -69,8 +73,5 @@ install -Dpm0755 target/rpm/matugen %{buildroot}%{_bindir}/matugen
 
 
 %changelog
-* Fri Nov 27 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 4.2.0-2
-- Vendor the crates during %%prep by default; no separate vendor tarball
-
 * Fri Nov 27 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 4.2.0-1
 - Initial vendored package for the seafoam-labs repository
