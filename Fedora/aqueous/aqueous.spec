@@ -67,6 +67,9 @@ BuildRequires:  pkgconf-pkg-config
 BuildRequires:  patch
 BuildRequires:  patchelf
 BuildRequires:  binutils
+# Upstream's wlroots probes are built with -fsanitize=address,undefined.
+BuildRequires:  libasan
+BuildRequires:  libubsan
 # Only probed with "command -v" by the wlroots script; nothing is downloaded.
 BuildRequires:  curl
 BuildRequires:  python3
