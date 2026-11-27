@@ -157,7 +157,10 @@ export ZIG_GLOBAL_CACHE_DIR=%{zig_cache}
 meson setup %{_builddir}/wayland-protocols-build %{_builddir}/wayland-protocols-%{wp_ver} \
     --prefix=%{wp_prefix} -Dtests=false
 meson install -C %{_builddir}/wayland-protocols-build
-export PKG_CONFIG_PATH="%{wp_prefix}/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+# wlroots-0.20.pc requires wayland-protocols, and upstream's script replaces
+# PKG_CONFIG_PATH for its own probes, so extend pkg-config's base search
+# directories, which survive that.
+export PKG_CONFIG_LIBDIR="%{wp_prefix}/share/pkgconfig:%{_libdir}/pkgconfig:%{_datadir}/pkgconfig"
 # wlroots includes <wayland-protocols/*-enum.h> but only asks pkg-config for
 # the protocol data directory, so the private include directory has to be put
 # on the compiler's search path (wlroots itself and the script's cc probes).
