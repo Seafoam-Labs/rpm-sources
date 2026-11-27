@@ -10,6 +10,8 @@
 #   xdg-desktop-portal-aqueous    screen-sharing portal backend and GTK source picker
 #   aqueous-integration-{dms,noctalia,pearl}   shell start-up units
 #   aqueous-shell-{dms,noctalia,pearl}         dependency-only shell presets
+#   devario-desktop               meta package from packaging/devario/aqueous-desktop:
+#                                 Aqueous + Pearl + Pearl Greeter
 
 # Aqueous 1.2.x needs exactly Zig 0.17.1, Fedora ships 0.16.0. The upstream
 # toolchain tarball is used at build time only. "--without bundled_zig" uses a
@@ -23,9 +25,11 @@
 # Fedora has no ghostty package; like upstream's scripts/fedora-install.sh the
 # default terminal becomes foot. "--without foot_terminal" keeps ghostty.
 %bcond foot_terminal 1
-# Not in the PKGBUILD: aqueous-shell-pearl ships /etc/xdg/aqueous/session.toml
-# selecting Pearl (on Devario the devario-desktop package does this). Without
+# Not in the root PKGBUILD: aqueous-shell-pearl ships /etc/xdg/aqueous/session.toml
+# selecting Pearl, so Pearl works without the Devario meta package. Without
 # it a fresh login is shell-free until the user writes ~/.config/aqueous/session.toml.
+# With "--without pearl_session_default" the file moves to devario-desktop,
+# exactly as in packaging/devario/aqueous-desktop.
 %bcond pearl_session_default 1
 %bcond check 1
 %define _disable_source_fetch 0
@@ -67,7 +71,7 @@
 
 Name:           aqueous
 Version:        1.2.1
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
 License:        GPL-3.0-only AND MIT
@@ -318,6 +322,32 @@ system-wide default shell of the Aqueous session
 (/etc/xdg/aqueous/session.toml).
 
 
+%package -n devario-desktop
+Summary:        Devario desktop with stable Aqueous, Pearl and Pearl Greeter
+License:        GPL-3.0-only
+BuildArch:      noarch
+Requires:       %{name}-core >= %{version}-%{release}
+Requires:       %{name}-session >= %{version}-%{release}
+Requires:       xdg-desktop-portal-aqueous >= %{version}-%{release}
+Requires:       %{name}-integration-pearl >= %{version}-%{release}
+Requires:       %{name}-shell-pearl >= %{version}-%{release}
+Requires:       pearl
+Requires:       pearl-capture-picker >= 1
+Requires:       pearl-greeter
+Requires:       rtkit
+# Not carried: devario-system-integration (Devario-only package).
+Conflicts:      aqueous-desktop
+Conflicts:      devario-aqueous-desktop
+
+%description -n devario-desktop
+Meta package for the complete Devario desktop: the Aqueous compositor and
+session, the Aqueous portal, the Pearl shell with its Aqueous integration and
+the Pearl Greeter login screen, with Pearl selected as the session shell.
+
+Note that pearl-greeter selects itself as the display manager for the next
+boot when it is installed.
+
+
 %prep
 %autosetup -n Aqueous-%{version}
 
@@ -454,12 +484,15 @@ sed -i 's/^spawn_terminal = "ghostty"$/spawn_terminal = "foot"/' \
 grep -qx 'spawn_terminal = "foot"' %{stage_root}/session%{_sysconfdir}/xdg/aqueous/wm.toml
 %endif
 
+# Shell selection: the Devario recipe's session.toml (shell = "pearl").
 %if %{with pearl_session_default}
-components="$components shell-pearl"
-install -d %{stage_root}/shell-pearl%{_sysconfdir}/xdg/aqueous
-printf 'version = 1\nshell = "pearl"\n' \
-    > %{stage_root}/shell-pearl%{_sysconfdir}/xdg/aqueous/session.toml
+selection=shell-pearl
+%else
+selection=devario-desktop
 %endif
+components="$components $selection"
+install -Dpm0644 packaging/devario/aqueous-desktop/session.toml \
+    %{stage_root}/$selection%{_sysconfdir}/xdg/aqueous/session.toml
 
 # List files individually and own only Aqueous-specific directories, like the
 # RPM produced by upstream's scripts/fedora-install.sh.
@@ -478,9 +511,10 @@ for component in $components; do
     } > files-$component.list
     cp -a "$root/." %{buildroot}/
 done
-%if %{without pearl_session_default}
-: > files-shell-pearl.list
-%endif
+# Exactly one of the two carries session.toml; the other one is empty.
+for component in shell-pearl devario-desktop; do
+    [ -e files-$component.list ] || : > files-$component.list
+done
 
 
 %check
@@ -553,8 +587,13 @@ packaging/tests/test-portal-packaging.sh %{portal_dist}/usr/lib/aqueous/xdg-desk
 
 %files shell-pearl -f files-shell-pearl.list
 
+%files -n devario-desktop -f files-devario-desktop.list
+
 
 %changelog
+* Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.2.1-2
+- Add the devario-desktop meta package (packaging/devario/aqueous-desktop)
+
 * Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.2.1-1
 - Update to 1.2.1 and package the full session from the upstream PKGBUILD:
   core, session, portal, shell integrations and presets
