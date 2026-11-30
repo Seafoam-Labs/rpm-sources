@@ -52,7 +52,7 @@ Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
 Version:        0.5.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
 # Upstream has not chosen a license yet (LicenseRef-Pearl-Unlicensed in the
@@ -213,12 +213,11 @@ Suggests:       xorg-x11-xinit
 Pearl Greeter is a GTK 4 login screen for greetd that runs inside an ordinary
 Aqueous session. It does not depend on the Pearl shell.
 
-An existing /etc/greetd/config.toml is never touched: Pearl's configuration
-is only installed when greetd has none, otherwise the template stays in
-%{_datadir}/pearl-greeter/greetd.toml and the session command has to be
-reviewed by hand. Unless built without "greeter_autoenable", installation
-selects pearl-greeter.service as the display manager for the next boot and
-enables the appearance sync socket. The running session is never restarted.
+greetd is started with Pearl's own configuration, /etc/pearl/greetd.toml;
+/etc/greetd/config.toml, which Fedora's greetd package owns, is neither read
+nor modified. Unless built without "greeter_autoenable", installation selects
+pearl-greeter.service as the display manager for the next boot and enables
+the appearance sync socket. The running session is never restarted.
 Undo with:
   %{pearl_libdir}/pearl-greeter-setup restore
 
@@ -347,6 +346,18 @@ rm -r "$payload"
 # Describes the pacman package and its install hook.
 rm %{buildroot}%{_docdir}/pearl-greeter/ARCH_PACKAGE.md
 
+# Upstream's hook installs its greetd configuration only when
+# /etc/greetd/config.toml does not exist. Fedora's greetd package always ships
+# that file (agreety on a text console), so the greeter would never be
+# configured. Give pearl-greeter.service its own configuration instead.
+sed 's|^# Installed as /etc/greetd/config.toml only when no configuration exists\.$|# greetd configuration of pearl-greeter.service (not /etc/greetd/config.toml).|' \
+    %{buildroot}%{_datadir}/pearl-greeter/greetd.toml > greetd.toml.fedora
+install -Dpm0644 greetd.toml.fedora %{buildroot}%{_sysconfdir}/pearl/greetd.toml
+sed -i 's|^ExecStart=/usr/bin/greetd --config /etc/greetd/config.toml$|ExecStart=/usr/bin/greetd --config /etc/pearl/greetd.toml|' \
+    %{buildroot}%{_unitdir}/pearl-greeter.service
+grep -qx 'ExecStart=/usr/bin/greetd --config /etc/pearl/greetd.toml' \
+    %{buildroot}%{_unitdir}/pearl-greeter.service
+
 # State directories from pearl-greeter.tmpfiles and pearl-greeter-setup.
 install -d %{buildroot}/var/empty/pearl-greeter
 install -d %{buildroot}%{_sharedstatedir}/pearl-greeter
@@ -387,24 +398,11 @@ done
 # --- pearl-greeter scriptlets: port of pearl-greeter.install (v0.5.0) --------
 # post_install/post_upgrade -> %%post ($1 == 1 / $1 > 1), pre_remove ->
 # %%preun ($1 == 0). The pearl-greeter user is created by RPM itself from the
-# packaged sysusers.d file (Fedora 42+).
+# packaged sysusers.d file (Fedora 42+). The hook's /etc/greetd/config.toml
+# handling is not ported: the unit uses the packaged /etc/pearl/greetd.toml.
 
 %post greeter
 %tmpfiles_create pearl-greeter.conf
-# greetd or the administrator owns existing configuration, including
-# wrappers; -L also preserves dangling symlinks. Only supply defaults when no
-# configuration exists, and record that this package created the file so
-# "pearl-greeter-setup restore" removes nothing else.
-config=/etc/greetd/config.toml
-state=%{_sharedstatedir}/pearl-greeter-setup
-if [ -e "$config" ] || [ -L "$config" ]; then
-    echo 'Preserved existing /etc/greetd/config.toml. Pearl template: %{_datadir}/pearl-greeter/greetd.toml'
-else
-    install -dm700 -- "$state" &&
-    rm -f -- "$state/created-greetd.toml" &&
-    install -Dm644 -- %{_datadir}/pearl-greeter/greetd.toml "$config" &&
-    install -m600 -- "$config" "$state/created-greetd.toml" || :
-fi
 %if %{with greeter_autoenable}
 if [ $1 -eq 1 ]; then
     # Offline unit-file changes only: the running session is not restarted.
@@ -489,6 +487,7 @@ fi
 %{pearl_libdir}/pearl-greeter-setup
 %dir %{_sysconfdir}/pearl
 %config(noreplace) %{_sysconfdir}/pearl/greeter.json
+%config(noreplace) %{_sysconfdir}/pearl/greetd.toml
 %{_unitdir}/pearl-greeter.service
 %{_unitdir}/pearl-greeter-sync.socket
 %{_unitdir}/pearl-greeter-sync@.service
@@ -503,6 +502,10 @@ fi
 
 
 %changelog
+* Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 0.5.0-2
+- pearl-greeter: start greetd with its own /etc/pearl/greetd.toml; Fedora's
+  greetd always ships /etc/greetd/config.toml, so the greeter was never used
+
 * Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 0.5.0-1
 - Update to 0.5.0 (packaging/Devario/pearl)
 - Build with the upstream Zig 0.17.1 toolchain
