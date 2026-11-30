@@ -17,7 +17,7 @@
 
 Name:           matugen
 Version:        4.2.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Material You and base16 color generation tool with templates
 
 # matugen itself is GPL-2.0-or-later. The vendored crates are statically
