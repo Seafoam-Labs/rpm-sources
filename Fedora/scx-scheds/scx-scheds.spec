@@ -7,7 +7,7 @@
 
 Name:           scx-scheds
 Version:        1.1.5
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Sched_ext Schedulers and Tools
 
 License:        GPL-2.0-only
