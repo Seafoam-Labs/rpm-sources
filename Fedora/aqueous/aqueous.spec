@@ -70,8 +70,8 @@
 %global __requires_exclude ^libwlroots-.*$
 
 Name:           aqueous
-Version:        1.2.1
-Release:        4%{?dist}
+Version:        1.4.0
+Release:        1%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
 License:        GPL-3.0-only AND MIT
