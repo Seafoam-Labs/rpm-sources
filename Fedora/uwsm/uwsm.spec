@@ -2,8 +2,8 @@
 %define _disable_source_fetch 0
 
 Name:           uwsm
-Version:        0.27.2
-Release:        2%{?dist}
+Version:        0.27.3
+Release:        1%{?dist}
 Summary:        Universal Wayland Session Manager
 
 License:        MIT
