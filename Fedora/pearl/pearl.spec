@@ -1,12 +1,12 @@
 # Fedora port of the Devario "pearl" split PKGBUILD (packaging/Devario/pearl,
-# v0.5.0): pearl + pearl-greeter. One build produces the independently
+# v1.1.0): pearl + pearl-greeter. One build produces the independently
 # installable shell and login greeter. Builds fully offline.
 #
 # NOTE: upstream's build.zig refuses gtk4 < 4.22.5, glib2 < 2.88.3 and
 # pam < 1.7.2 through pkg-config. The versioned BuildRequires below make an
 # unsupported Fedora release (43) fail at dependency resolution, not mid-build.
 
-# Pearl 0.5 needs exactly Zig 0.17.1 (plugins/build-examples.py checks it),
+# Pearl needs exactly Zig 0.17.1 (plugins/build-examples.py checks it),
 # Fedora ships 0.16.0. The upstream toolchain tarball is used at build time
 # only. "--without bundled_zig" uses a packaged zig 0.17.1 instead.
 %bcond bundled_zig 1
@@ -20,7 +20,6 @@
 # and leaves "pearl-greeter-setup enable" to the administrator.
 %bcond greeter_autoenable 1
 %bcond check 1
-%define _disable_source_fetch 0
 
 # Keep in sync with plugins/build-examples.py.
 %global zig_ver         0.17.1
@@ -52,13 +51,12 @@ Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
 Version:        1.1.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
-# Upstream has not chosen a license yet (LicenseRef-Pearl-Unlicensed in the
-# PKGBUILD and packaging/release.json). The statically linked Wasmtime runtime
+# Pearl is GPL-3.0-only since 1.1.0. The statically linked Wasmtime runtime
 # is Apache-2.0 WITH LLVM-exception; the bundled binding notices are MIT/0BSD.
-License:        LicenseRef-Pearl-Unlicensed AND Apache-2.0 WITH LLVM-exception AND MIT AND 0BSD
+License:        GPL-3.0-only AND Apache-2.0 WITH LLVM-exception AND MIT AND 0BSD
 URL:            https://github.com/Seafoam-Labs/pearl
 Source0:        %{url}/archive/v%{version}/pearl-%{version}.tar.gz
 # Prebuilt upstream artifacts, exactly as in the PKGBUILD (verified in %%prep).
@@ -86,6 +84,9 @@ ExclusiveArch:  x86_64
 %if %{without bundled_zig}
 BuildRequires:  (zig >= %{zig_ver} with zig < 0.18)
 %endif
+# The Zig source tree in /usr/share/zig/libpearl and the libpearl-1 link
+# library (-Dsystem-core=true).
+BuildRequires:  libpearl-devel >= 0.1.1
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconf-pkg-config
@@ -138,6 +139,7 @@ BuildRequires:  glibc-common
 Requires:       gtk4%{?_isa} >= 4.22.5
 Requires:       glib2%{?_isa} >= 2.88.3
 Requires:       gtk4-layer-shell%{?_isa} >= 1.3.0
+Requires:       libpearl%{?_isa} >= 0.1.1
 Requires:       aqueous > 0.7
 Requires:       uwsm >= 0.26.7
 # The theme generator only accepts "matugen 4.x".
@@ -223,7 +225,7 @@ Undo with:
 
 
 %prep
-# Same artifacts and checksums as the 0.2.9 PKGBUILD (0.5.0 lists SKIP).
+# Same artifacts and checksums as the 0.2.9 PKGBUILD (later ones list SKIP).
 sha256sum -c - <<'EOF'
 d9a2b5dfaf688035f288a7ae81a4b96c3acdd3e849262c2ab577b61908c3f9f9  %{SOURCE1}
 3e81cc6523729f7532b4aa7968648a04abf0c711b7d1677150e9121f4e6458fe  %{SOURCE2}
@@ -237,6 +239,11 @@ tar -xf %{SOURCE3} -C %{_builddir}
 %if %{with bundled_zig}
 tar -xf %{SOURCE4} -C %{_builddir}
 %endif
+
+# build.zig.zon has path dependencies on ../libpearl (and ../../../libpearl in
+# the subprojects): the packaged source tree, as in the PKGBUILD's prepare().
+test -f %{_datadir}/zig/libpearl/build.zig
+ln -sfn %{_datadir}/zig/libpearl %{_builddir}/libpearl
 
 # A flat directory of unpacked Zig packages named by the hash pinned in
 # build.zig.zon. ZIG_LOCAL_PKG_DIR points every "zig build" at it (the main
@@ -270,14 +277,6 @@ sed -i 's/for example in timer-c counter-zig counter-rust companion-c; do/for ex
 grep -q 'for example in timer-c counter-zig companion-c; do' packaging/install.sh
 %endif
 
-# The v0.5.0 tag ships translations/pearl.pot with two outdated source line
-# references, so the template check inside "zig build test" reports it stale
-# (fixed on main). Only the "#:" reference comments change. Drop after 0.5.0.
-sed -i \
-    -e 's|^#: src/portal/backend.zig:524$|#: src/portal/backend.zig:536|' \
-    -e 's|^#: src/ui/i18n.zig:48 src/core/application.zig:421$|#: src/ui/i18n.zig:48 src/core/application.zig:422|' \
-    translations/pearl.pot
-
 # The stock PAM stack is Arch-style but only includes system-auth, which
 # Fedora (authselect) provides as well. Nothing to adapt.
 
@@ -297,11 +296,11 @@ python3 plugins/build-examples.py --fixtures %{!?with_rust_example:--skip-rust} 
     --wit-bindgen %{wit_bindgen_dir}/wit-bindgen \
     --wasm-tools %{wasm_tools_dir}/wasm-tools
 
-zig build install build-greeter -Dversion=%{version} -Dqt-themes=true -Doptimize=safe -Drelease=true -Dcpu=baseline \
+zig build install build-greeter -Dsystem-core=true -Dversion=%{version} -Dqt-themes=true -Doptimize=safe -Drelease=true -Dcpu=baseline \
     -Dwasm-plugins=true -Dwasmtime-prefix=%{wasmtime_dir}
 
 for subproject in phyto dome coral; do
-    (cd subprojects/$subproject && zig build -Doptimize=safe -Dcpu=baseline)
+    (cd subprojects/$subproject && zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline)
 done
 
 
@@ -373,14 +372,14 @@ export PATH="%{zig_dir}:$PATH"
 export ZIG_GLOBAL_CACHE_DIR=%{zig_cache}
 export ZIG_LOCAL_PKG_DIR=%{zig_pkgs}
 # test-plugin-host loads all four example plugins, including counter-rust.
-zig build test test-adapter-unit test-bindings test-release-tools %{?with_rust_example:test-plugin-host} \
+zig build test -Dsystem-core=true test-adapter-unit test-bindings test-release-tools %{?with_rust_example:test-plugin-host} \
     test-capture-picker test-greeter-unit test-greeter-sync \
     -Doptimize=safe -Dcpu=baseline \
     -Dwasm-plugins=true -Dwasmtime-prefix=%{wasmtime_dir}
 python3 tests/test_greeter_package.py
 python3 tests/test_greeter_install.py
 for subproject in phyto dome coral; do
-    (cd subprojects/$subproject && zig build test -Doptimize=safe -Dcpu=baseline)
+    (cd subprojects/$subproject && zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline)
 done
 %endif
 
@@ -502,6 +501,10 @@ fi
 
 
 %changelog
+* Thu Dec 10 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.1.0-1
+- Update to 1.1.0: build against the packaged libpearl (-Dsystem-core=true)
+- License is now GPL-3.0-only
+
 * Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 0.5.0-2
 - pearl-greeter: start greetd with its own /etc/pearl/greetd.toml; Fedora's
   greetd always ships /etc/greetd/config.toml, so the greeter was never used
