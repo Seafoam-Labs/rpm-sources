@@ -51,7 +51,7 @@
 Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
