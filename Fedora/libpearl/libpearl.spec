@@ -31,7 +31,7 @@
 
 Name:           libpearl
 Version:        0.1.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Zig + GTK4 presentation library, theme engine and i18n primitives from Pearl
 
 License:        GPL-3.0-only
@@ -64,6 +64,9 @@ BuildRequires:  pkgconfig(libcurl)
 # scripts/abi-check.py runs "nm -D" on the built core.
 BuildRequires:  python3
 BuildRequires:  binutils
+# The theme-engine tests render real templates by spawning "matugen" and
+# accept only a 4.x version string (PKGBUILD: makedepends matugen).
+BuildRequires:  (matugen >= 4 with matugen < 5)
 %endif
 
 Requires:       hicolor-icon-theme
