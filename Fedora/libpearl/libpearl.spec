@@ -31,7 +31,7 @@
 
 Name:           libpearl
 Version:        0.1.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Zig + GTK4 presentation library, theme engine and i18n primitives from Pearl
 
 License:        GPL-3.0-only
