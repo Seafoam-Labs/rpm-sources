@@ -50,8 +50,8 @@
 Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
-Version:        1.1.0
-Release:        2%{?dist}
+Version:        1.1.1
+Release:        1%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
 # Pearl is GPL-3.0-only since 1.1.0. The statically linked Wasmtime runtime
