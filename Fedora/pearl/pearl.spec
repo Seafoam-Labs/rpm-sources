@@ -1,5 +1,5 @@
 # Fedora port of the Devario "pearl" split PKGBUILD (packaging/Devario/pearl,
-# v1.1.0): pearl + pearl-greeter. One build produces the independently
+# v1.1.4): pearl + pearl-greeter. One build produces the independently
 # installable shell and login greeter. Builds fully offline.
 #
 # NOTE: upstream's build.zig refuses gtk4 < 4.22.5, glib2 < 2.88.3 and
@@ -13,7 +13,7 @@
 # The Rust example plugin needs the wasm32-wasip2 standard library
 # (rust-std-static-wasm32-wasip2) and a "cargo vendor" tarball created with
 # pearl-vendor.sh. Fedora ships wasip1 only as far as I could verify, so this
-# is off by default; the three C/Zig example plugins are always built.
+# is off by default; the C/Zig example plugins are always built.
 %bcond rust_example 0
 # The PKGBUILD's install hook selects pearl-greeter.service for the next boot
 # and enables the appearance sync socket. "--without" only ships the files
@@ -51,7 +51,7 @@ Name:           pearl
 # The Arch epoch only preserves ordering from Arch packages once numbered
 # 1.0.0rc2; there is no such history on Fedora.
 Version:        1.1.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        GTK desktop shell exclusively for Aqueous (release candidate)
 
 # Pearl is GPL-3.0-only since 1.1.0. The statically linked Wasmtime runtime
@@ -168,6 +168,8 @@ Suggests:       gvfs-smb
 Suggests:       file-roller
 Suggests:       poppler-utils
 Suggests:       /usr/bin/ffmpeg
+# Used by the pearl.gpu-screen-recorder example plugin (PKGBUILD optdepends).
+Suggests:       gpu-screen-recorder
 Suggests:       bubblewrap
 Suggests:       hunspell-en-US
 Suggests:       qtengine
@@ -272,10 +274,17 @@ directory = "$PWD/.cache/plugin-cargo/vendor"
 EOF
 %else
 # install.sh copies a fixed allowlist of example plugins.
-sed -i 's/for example in timer-c counter-zig counter-rust companion-c; do/for example in timer-c counter-zig companion-c; do/' \
-    packaging/install.sh
-grep -q 'for example in timer-c counter-zig companion-c; do' packaging/install.sh
+# Drop only counter-rust, whatever else the list holds in this release.
+grep -q '^ *for example in .* counter-rust ' packaging/install.sh
+sed -i '/^ *for example in /s/ counter-rust / /' packaging/install.sh
+! grep -q '^ *for example in .*counter-rust' packaging/install.sh
 %endif
+
+# Since 1.1.4 plugins/build-examples.py builds the Zig example plugins with
+# "--system <source root>/zig-pkg" (the PKGBUILD fills that directory with
+# "zig build --fetch=all"). Point it at the offline package directory.
+test ! -e zig-pkg
+ln -s %{zig_pkgs} zig-pkg
 
 # The stock PAM stack is Arch-style but only includes system-auth, which
 # Fedora (authselect) provides as well. Nothing to adapt.
@@ -371,7 +380,7 @@ export PATH="%{zig_dir}:$PATH"
 %endif
 export ZIG_GLOBAL_CACHE_DIR=%{zig_cache}
 export ZIG_LOCAL_PKG_DIR=%{zig_pkgs}
-# test-plugin-host loads all four example plugins, including counter-rust.
+# test-plugin-host loads every example plugin, including counter-rust.
 zig build test -Dsystem-core=true test-adapter-unit test-bindings test-release-tools %{?with_rust_example:test-plugin-host} \
     test-capture-picker test-greeter-unit test-greeter-sync \
     -Doptimize=safe -Dcpu=baseline \
@@ -501,6 +510,9 @@ fi
 
 
 %changelog
+* Mon Dec 14 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.1.4-1
+- Update to 1.1.4: two new example plugins, examples built against zig-pkg
+
 * Thu Dec 10 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.1.0-1
 - Update to 1.1.0: build against the packaged libpearl (-Dsystem-core=true)
 - License is now GPL-3.0-only
