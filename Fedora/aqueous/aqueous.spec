@@ -70,7 +70,7 @@
 %global __requires_exclude ^libwlroots-.*$
 
 Name:           aqueous
-Version:        1.4.4
+Version:        1.4.5
 Release:        1%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
