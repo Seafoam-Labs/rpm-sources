@@ -19,7 +19,7 @@
 %bcond bundled_zig 1
 # x86-64-v3 like the PKGBUILD. "--without x86_64_v3" builds for Fedora's baseline.
 %bcond x86_64_v3 1
-# Upstream's wlroots script hard-requires wayland-protocols >= 1.49 (build-time
+# Upstream's wlroots script hard-requires wayland-protocols >= 1.50 (build-time
 # XML and headers only); a private copy keeps every Fedora release buildable.
 %bcond bundled_wayland_protocols 1
 # Fedora has no ghostty package; like upstream's scripts/fedora-install.sh the
@@ -36,7 +36,7 @@
 
 %global zig_ver         0.17.1
 %global wlroots_ver     0.20.2
-%global wp_ver          1.49
+%global wp_ver          1.50
 %global xdpw_ver        0.8.4
 %global arocc_rev       630d99ed60fe61ccabe721f1af60881f8b2adde3
 %global gobject_ver     0.11.0-zig-0.17.0-2026-10-02-38-1
@@ -71,7 +71,7 @@
 
 Name:           aqueous
 Version:        1.4.5
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
 License:        GPL-3.0-only AND MIT
@@ -130,7 +130,7 @@ BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  pkgconfig(wayland-server)
 BuildRequires:  pkgconfig(wayland-client)
 %if %{without bundled_wayland_protocols}
-BuildRequires:  pkgconfig(wayland-protocols) >= 1.49
+BuildRequires:  pkgconfig(wayland-protocols) >= 1.50
 %endif
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(libinput)
@@ -595,6 +595,9 @@ packaging/tests/test-portal-packaging.sh %{portal_dist}/usr/lib/aqueous/xdg-desk
 
 
 %changelog
+* Tue Dec 15 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.4.5-1
+- Update to 1.4.5; the private wayland-protocols copy is now 1.50
+
 * Sat Nov 28 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.2.1-3
 - Fix the empty file list of the devario-desktop meta package
 
