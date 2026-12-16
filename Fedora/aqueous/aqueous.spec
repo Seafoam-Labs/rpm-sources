@@ -35,7 +35,7 @@
 %define _disable_source_fetch 0
 
 %global zig_ver         0.17.1
-%global wlroots_ver     0.20.2
+%global wlroots_ver     0.20.3
 %global wp_ver          1.50
 %global xdpw_ver        0.8.4
 %global arocc_rev       630d99ed60fe61ccabe721f1af60881f8b2adde3
@@ -71,7 +71,7 @@
 
 Name:           aqueous
 Version:        1.5.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Aqueous single-process Wayland compositor
 
 License:        GPL-3.0-only AND MIT
@@ -88,7 +88,7 @@ Source5:        https://ziglang.org/download/%{zig_ver}/zig-aarch64-linux-%{zig_
 # nix/components.nix), consumed through "zig build --system".
 Source10:       https://codeberg.org/ifreund/zig-pixman/archive/v0.4.0.tar.gz#/zig-pixman-0.4.0.tar.gz
 Source11:       https://codeberg.org/ifreund/zig-wayland/archive/v0.7.0.tar.gz#/zig-wayland-0.7.0.tar.gz
-Source12:       https://codeberg.org/ifreund/zig-wlroots/archive/v0.20.2.tar.gz#/zig-wlroots-0.20.2.tar.gz
+Source12:       https://codeberg.org/ifreund/zig-wlroots/archive/v0.20.3.tar.gz#/zig-wlroots-0.20.3.tar.gz
 Source13:       https://codeberg.org/ifreund/zig-xkbcommon/archive/v0.5.0.tar.gz#/zig-xkbcommon-0.5.0.tar.gz
 Source14:       https://codeberg.org/ziglang/translate-c/archive/2.0.2.tar.gz#/zig-translate-c-2.0.2.tar.gz
 Source15:       https://codeberg.org/ziglang/arocc/archive/%{arocc_rev}.tar.gz#/zig-arocc-%{arocc_rev}.tar.gz
@@ -375,7 +375,7 @@ zig_pkg() {
 }
 zig_pkg pixman-0.4.0-LClMn_eWAAAa2zACATDpPwjuI5fWlO5cBp_F_M33hnNZ          %{SOURCE10}
 zig_pkg wayland-0.7.0-lQa1kuP8AQD5dW7_o-VKLVD_QbqXe7Zob78r2su7Pyex         %{SOURCE11}
-zig_pkg wlroots-0.20.2-jmOlcnNzBABWqu98eO4JyEcBzw0ktfhwn-G7hNuWS91i        %{SOURCE12}
+zig_pkg wlroots-0.20.3-jmOlcsh0BACce9rpfvzUI4V3AalGg9GE0QQkvRFoHo1c        %{SOURCE12}
 zig_pkg xkbcommon-0.5.0-VDqIe8y3AgDU-cGL02xZplwABH3WbpTimrrgbgTgD_3g       %{SOURCE13}
 zig_pkg translate_c-2.0.2-Q_BUWvBNBwBgPKQJPblip6M7AHNK_IPNPmyv4rSIQMQc     %{SOURCE14}
 zig_pkg aro-0.0.0-JSD1QvCRNwC2O1Jkop9TO6sXb1U1vhrH8FnYK1VdEMKn             %{SOURCE15}
@@ -595,6 +595,9 @@ packaging/tests/test-portal-packaging.sh %{portal_dist}/usr/lib/aqueous/xdg-desk
 
 
 %changelog
+* Wed Dec 16 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.5.2-1
+- Update to 1.5.2: wlroots and zig-wlroots 0.20.3
+
 * Tue Dec 15 2026 Piotr Gorski <lucjan.lucjanov@gmail.com> - 1.4.5-1
 - Update to 1.4.5; the private wayland-protocols copy is now 1.50
 
